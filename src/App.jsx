@@ -1,51 +1,86 @@
-import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
 import "./App.css";
 
-function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+// --- Fake data. Swap for invoke("get_summary") later. ---
+// APPS: { name, seconds, color }
+const APPS = [
+  { name: "Zed.exe", seconds: 8460 },
+  { name: "firefox.exe", seconds: 3180 },
+  { name: "WindowsTerminal.exe", seconds: 2340 },
+  { name: "Figma.exe", seconds: 1620 },
+  { name: "Spotify.exe", seconds: 900 },
+  { name: "explorer.exe", seconds: 240 },
+];
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
+const TOP_N = 6;
+
+// --- helpers ---
+const pad = (n) => String(n).padStart(2, "0");
+
+function formatDuration(seconds) {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m`;
+  return `${Math.floor(seconds)}s`;
+}
+
+const cleanName = (name) => name.replace(/\.exe$/i, "");
+
+export default function App() {
+  const total = APPS.reduce((sum, a) => sum + a.seconds, 0);
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = Math.floor(total % 60);
+
+  const top = APPS.slice(0, TOP_N);
+  const max = top[0]?.seconds ?? 1;
+  const tracking = APPS[0];
 
   return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
+    <main className="popup">
+      <header className="top" data-tauri-drag-region>
+        <div className="title">
+          <span className="dot" />
+          <span>Today</span>
+        </div>
+        <div className="tracking">
+          <span className="tracking-label">tracking</span>
+          <span className="pill">{cleanName(tracking.name)}</span>
+        </div>
+      </header>
 
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
+      <section className="hero">
+        <div className="clock" aria-label="Total time today">
+          <span>{h}</span>
+          <span className="seconds">h</span>
+          <span> {pad(m)}</span>
+          <span className="seconds">{pad(s)}s</span>
+        </div>
+        <p className="hero-sub">screen time so far</p>
+      </section>
 
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
+      <ul className="list">
+        {top.map((app, index) => (
+          <li className="row" key={app.name}>
+            <span className="row-num">{index + 1}</span>
+            <div className="row-main">
+              <span className="row-name">{cleanName(app.name)}</span>
+              <span className="bar">
+                <span
+                  className="bar-fill"
+                  style={{
+                    width: `${(app.seconds / max) * 100}%`,
+                    background: index === 0 ? "#e8e8ea" : "#4a4a4f",
+                  }}
+                />
+              </span>
+            </div>
+            <span className="row-time">{formatDuration(app.seconds)}</span>
+          </li>
+        ))}
+      </ul>
     </main>
   );
 }
-
-export default App;
