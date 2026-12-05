@@ -3,7 +3,7 @@ import "@fontsource-variable/geist-mono";
 import "./App.css";
 
 // --- Fake data. Swap for invoke("get_summary") later. ---
-// APPS: { name, seconds, color }
+// APPS: { name, seconds }
 const APPS = [
   { name: "Zed.exe", seconds: 8460 },
   { name: "firefox.exe", seconds: 3180 },
@@ -72,7 +72,6 @@ export default function App() {
                   className="bar-fill"
                   style={{
                     width: `${(app.seconds / max) * 100}%`,
-                    background: index === 0 ? "#e8e8ea" : "#4a4a4f",
                   }}
                 />
               </span>
