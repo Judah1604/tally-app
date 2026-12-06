@@ -11,6 +11,9 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use tauri::{Manager, WindowEvent};
+use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut, ShortcutState};
+use std::fs;
 
 struct TrackerState {
     totals: HashMap<String, f64>,
@@ -114,13 +117,54 @@ pub fn run() {
         current: None,
     }));
 
-    let tracker_state = Arc::clone(&state);
+    let tracker_state = Arc::clone(&state); 
     std::thread::spawn(move || run_tracker(tracker_state));
+    let toggle_shortcut = Shortcut::new(Some(Modifiers::ALT), Code::KeyT);
 
     tauri::Builder::default()
-        .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![get_summary])
+        .setup(|app| {
+                    // 1. Resolve and create the app data folder
+                    let app_data_dir = app
+                        .path()
+                        .app_data_dir()
+                        .expect("failed to resolve app data dir");
+                    fs::create_dir_all(&app_data_dir)
+                        .expect("failed to create app data dir");
+        
+                    let db_path = app_data_dir.join("tally.db");
+        
+                    // 2. Move your existing database init & tracker spawn here,
+                    //    passing `db_path` instead of "../tally.db"
+                    //    e.g., app.manage(db_state);
+        
+                    Ok(())
+                })
+        .plugin(
+            tauri_plugin_global_shortcut::Builder::new()
+                .with_shortcut(toggle_shortcut)
+                .expect("failed to register shortcut")
+                .with_handler(move |app, shortcut, event| {
+                    if shortcut == &toggle_shortcut && event.state() == ShortcutState::Pressed {
+                        if let Some(window) = app.get_webview_window("main") {
+                            if window.is_visible().unwrap_or(false) {
+                                let _ = window.hide();
+                            } else {
+                                let _ = window.show();
+                                let _ = window.set_focus();
+                            }
+                        }
+                    }
+                })
+                .build(),
+        )
         .manage(state)
+        .invoke_handler(tauri::generate_handler![get_summary])
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                let _ = window.hide();
+                api.prevent_close();
+            }
+        })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
