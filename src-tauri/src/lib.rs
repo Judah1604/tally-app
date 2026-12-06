@@ -20,13 +20,25 @@ struct TrackerState {
 fn run_tracker(state: Arc<Mutex<TrackerState>>) {
     let conn = open_db();
     let rows_today = fetch_db_today(&conn);
+    let own_name = std::env::current_exe()
+        .ok()
+        .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_string()))
+        .unwrap_or_default();
+    let ignored = [
+        own_name.to_lowercase(),
+        "powertoys.powerlauncher.exe".to_string(),
+        "msedgewebview2.exe".to_string(),
+        "SearchHost.exe".to_string(),
+        "SnippingTool.exe".to_string(),
+    ];
+
     {
         let mut guard = state.lock().unwrap();
         guard.totals.extend(rows_today);
     }
 
     loop {
-        let seen = focused_app();
+        let seen = focused_app().filter(|name| !ignored.contains(&name.to_lowercase()));
         let idle = idle_seconds();
         let mut is_idle = false;
         let mut idle_time = 0.0;
