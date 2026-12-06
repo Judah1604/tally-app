@@ -1,9 +1,9 @@
+import { invoke } from '@tauri-apps/api/core';
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
 import "./App.css";
-
-// --- Fake data. Swap for invoke("get_summary") later. ---
-// APPS: { name, seconds }
+import { useEffect } from "react";
+ 
 const APPS = [
   { name: "Zed.exe", seconds: 8460 },
   { name: "firefox.exe", seconds: 3180 },
@@ -12,6 +12,7 @@ const APPS = [
   { name: "Spotify.exe", seconds: 900 },
   { name: "explorer.exe", seconds: 240 },
 ];
+
 
 const TOP_N = 6;
 
@@ -37,6 +38,13 @@ export default function App() {
   const top = APPS.slice(0, TOP_N);
   const max = top[0]?.seconds ?? 1;
   const tracking = APPS[0];
+
+  useEffect(() => {
+    const id = setInterval(async () => {
+      console.log(await invoke("get_summary"));
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
 
   return (
     <main className="popup">

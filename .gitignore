@@ -7,6 +7,11 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+tally.db
+tally.db-journal
+tally.db-wal
+tally.db-shm
+
 node_modules
 dist
 dist-ssr

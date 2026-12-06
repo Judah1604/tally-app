@@ -2,7 +2,7 @@ use chrono::Local;
 use rusqlite::Connection;
 
 pub fn open_db() -> Connection {
-    let conn = rusqlite::Connection::open("tally.db").unwrap();
+    let conn = rusqlite::Connection::open("../tally.db").unwrap();
     conn.execute(
         "CREATE TABLE IF NOT EXISTS sessions (
             id INTEGER PRIMARY KEY,
