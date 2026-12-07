@@ -1,7 +1,8 @@
 use chrono::Local;
 use rusqlite::Connection;
+use std::path::Path;
 
-pub fn open_db() -> Connection {
+pub fn open_db(db_path: &Path) -> Connection {
     let conn = rusqlite::Connection::open(db_path).unwrap();
     conn.execute(
         "CREATE TABLE IF NOT EXISTS sessions (

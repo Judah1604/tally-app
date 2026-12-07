@@ -7,22 +7,30 @@ use db::{fetch_db_today, open_db};
 use session::{AppSession, close_session};
 use winapi::{focused_app, idle_seconds};
 
+use chrono::Local;
 use std::collections::HashMap;
+use std::fs;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-use tauri::{Manager, WindowEvent};
+use tauri::{
+    Manager, WindowEvent,
+    menu::{Menu, MenuItem},
+    tray::TrayIconBuilder,
+};
 use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut, ShortcutState};
-use std::fs;
 
 struct TrackerState {
     totals: HashMap<String, f64>,
     current: Option<AppSession>,
 }
 
-fn run_tracker(state: Arc<Mutex<TrackerState>>) {
-    let conn = open_db();
+fn run_tracker(state: Arc<Mutex<TrackerState>>, db_path: PathBuf) {
+    let conn = open_db(&db_path);
     let rows_today = fetch_db_today(&conn);
+    let mut current_date = Local::now().date_naive(); // <-- Track today's date
+
     let own_name = std::env::current_exe()
         .ok()
         .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_string()))
@@ -41,6 +49,22 @@ fn run_tracker(state: Arc<Mutex<TrackerState>>) {
     }
 
     loop {
+        let today = Local::now().date_naive();
+        if today != current_date {
+            let mut guard = state.lock().unwrap();
+            if let Some(old) = guard.current.take() {
+                close_session(
+                    &old,
+                    &mut guard.totals,
+                    old.started_at.elapsed().as_secs_f64(),
+                    &conn,
+                );
+            }
+            guard.totals.clear();
+            guard.totals.extend(fetch_db_today(&conn));
+            current_date = today;
+        }
+
         let seen = focused_app().filter(|name| !ignored.contains(&name.to_lowercase()));
         let idle = idle_seconds();
         let mut is_idle = false;
@@ -117,28 +141,36 @@ pub fn run() {
         current: None,
     }));
 
-    let tracker_state = Arc::clone(&state); 
-    std::thread::spawn(move || run_tracker(tracker_state));
+    let tracker_state = Arc::clone(&state);
     let toggle_shortcut = Shortcut::new(Some(Modifiers::ALT), Code::KeyT);
 
     tauri::Builder::default()
-        .setup(|app| {
-                    // 1. Resolve and create the app data folder
-                    let app_data_dir = app
-                        .path()
-                        .app_data_dir()
-                        .expect("failed to resolve app data dir");
-                    fs::create_dir_all(&app_data_dir)
-                        .expect("failed to create app data dir");
-        
-                    let db_path = app_data_dir.join("tally.db");
-        
-                    // 2. Move your existing database init & tracker spawn here,
-                    //    passing `db_path` instead of "../tally.db"
-                    //    e.g., app.manage(db_state);
-        
-                    Ok(())
+        .setup(move |app| {
+            let app_data_dir = app
+                .path()
+                .app_data_dir()
+                .expect("failed to resolve app data dir");
+            fs::create_dir_all(&app_data_dir).expect("failed to create app data dir");
+
+            let db_path = app_data_dir.join("tally.db");
+
+            thread::spawn(move || run_tracker(tracker_state, db_path));
+
+            let quit_item = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&quit_item])?;
+
+            TrayIconBuilder::new()
+                .icon(app.default_window_icon().unwrap().clone())
+                .menu(&menu)
+                .on_menu_event(|app, event| {
+                    if event.id.as_ref() == "quit" {
+                        app.exit(0);
+                    }
                 })
+                .build(app)?;
+
+            Ok(())
+        })
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_shortcut(toggle_shortcut)
@@ -159,11 +191,15 @@ pub fn run() {
         )
         .manage(state)
         .invoke_handler(tauri::generate_handler![get_summary])
-        .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
+        .on_window_event(|window, event| match event {
+            WindowEvent::CloseRequested { api, .. } => {
                 let _ = window.hide();
                 api.prevent_close();
             }
+            WindowEvent::Focused(false) => {
+                let _ = window.hide();
+            }
+            _ => {}
         })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
