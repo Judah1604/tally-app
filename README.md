@@ -2,7 +2,7 @@
 
 A small Windows app that tracks which app you're using and for how long, with a clean popup you open from anywhere using a hotkey. Written in Rust (Tauri 2) with a React interface.
 
-![](image.png)
+![](screenshot.png)
 
 Press **Alt + T** and your day appears: total screen time at the top, and your most-used apps ranked below it, updating live.
 
@@ -41,7 +41,7 @@ To stop it, right-click the tray icon and choose **Quit**. To update it, quit fi
 You need Windows 10 or 11, [Rust](https://rustup.rs) (stable, MSVC toolchain), the Microsoft C++ Build Tools, and Node with pnpm.
 
 ```
-git clone <your-repo-url>
+git clone https://github.com/Judah1604/tally-app
 cd tally-app
 pnpm install
 pnpm tauri dev        # run in development

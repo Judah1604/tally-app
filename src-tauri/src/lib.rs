@@ -41,7 +41,7 @@ fn run_tracker(state: Arc<Mutex<TrackerState>>, db_path: PathBuf) {
         "powertoys.powerlauncher.exe".to_string(),
         "msedgewebview2.exe".to_string(),
         "searchhost.exe".to_string(),
-          "snippingtool.exe".to_string(),
+        "snippingtool.exe".to_string(),
     ];
 
     {
