@@ -2,7 +2,7 @@
 
 A small Windows app that tracks which app you're using and for how long, with a clean popup you open from anywhere using a hotkey. Written in Rust (Tauri 2) with a React interface.
 
-> **Screenshot:** add one here. A screenshot of the popup is the best thing this README can have.
+![](image.png)
 
 Press **Alt + T** and your day appears: total screen time at the top, and your most-used apps ranked below it, updating live.
 
