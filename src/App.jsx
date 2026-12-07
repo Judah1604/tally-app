@@ -45,8 +45,8 @@ export default function App() {
   const s = Math.floor(total % 60);
 
   return (
-    <main className="popup">
-      <header className="top" data-tauri-drag-region>
+    <main className="popup" data-tauri-drag-region>
+      <header className="top">
         <div className="title">
           <span className="dot" />
           <span>Today</span>

@@ -19,6 +19,7 @@ use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
 };
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut, ShortcutState};
 
 struct TrackerState {
@@ -39,8 +40,8 @@ fn run_tracker(state: Arc<Mutex<TrackerState>>, db_path: PathBuf) {
         own_name.to_lowercase(),
         "powertoys.powerlauncher.exe".to_string(),
         "msedgewebview2.exe".to_string(),
-        "SearchHost.exe".to_string(),
-        "SnippingTool.exe".to_string(),
+        "searchhost.exe".to_string(),
+          "snippingtool.exe".to_string(),
     ];
 
     {
@@ -168,6 +169,20 @@ pub fn run() {
                     }
                 })
                 .build(app)?;
+
+            #[cfg(desktop)]
+            {
+                app.handle().plugin(tauri_plugin_autostart::init(
+                    MacosLauncher::LaunchAgent,
+                    None,
+                ))?;
+
+                #[cfg(not(debug_assertions))]
+                {
+                    use tauri_plugin_autostart::ManagerExt;
+                    let _ = app.autolaunch().enable();
+                }
+            }
 
             Ok(())
         })
