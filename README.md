@@ -41,7 +41,7 @@ To stop it, right-click the tray icon and choose **Quit**. To update it, quit fi
 You need Windows 10 or 11, [Rust](https://rustup.rs) (stable, MSVC toolchain), the Microsoft C++ Build Tools, and Node with pnpm.
 
 ```
-git clone <your-repo-url>
+git clone https://github.com/Judah1604/tally-app
 cd tally-app
 pnpm install
 pnpm tauri dev        # run in development
