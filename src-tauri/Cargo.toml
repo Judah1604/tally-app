@@ -1,9 +1,10 @@
 [package]
-name = "tauri-app"
+name = "tally"
 version = "0.1.0"
-description = "A Tauri App"
+description = "A small Windows app that tracks which apps you use and for how long, with a live popup on a hotkey. Built with Rust, Tauri and React. Local-only, no window titles."
 authors = ["you"]
 edition = "2024"
+license = "MIT"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
