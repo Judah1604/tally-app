@@ -200,3 +200,128 @@ body {
     color: var(--secondary);
     font-variant-numeric: tabular-nums;
 }
+
+/* ---------- view switch ---------- */
+.controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: -14px;
+}
+
+.switch {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--surface);
+}
+
+.switch-btn {
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--tertiary);
+    font-family: var(--font);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: color 0.2s ease, background 0.2s ease;
+}
+
+.switch-btn:hover {
+    color: var(--secondary);
+}
+
+.switch-btn.active {
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+}
+
+.nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.nav-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--secondary);
+    white-space: nowrap;
+}
+
+.nav-btn {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--secondary);
+    font-family: var(--font);
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.nav-btn:hover:not(:disabled) {
+    background: var(--surface);
+    color: var(--text);
+}
+
+.nav-btn:disabled {
+    color: var(--tertiary);
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* ---------- week chart ---------- */
+.chart {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+}
+
+.chart-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.chart-track {
+    display: flex;
+    align-items: flex-end;
+    width: 100%;
+    max-width: 28px;
+    height: 56px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.04);
+    overflow: hidden;
+}
+
+.chart-fill {
+    display: block;
+    width: 100%;
+    border-radius: 6px;
+    background: #e8e8ea;
+    transition: height 0.4s ease;
+}
+
+.chart-fill.today {
+    background: var(--accent);
+}
+
+.chart-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--tertiary);
+}
+
+.row-empty {
+    padding: 12px 0;
+    font-size: 13px;
+    color: var(--tertiary);
+}

@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use tracker::run_tracker;
 
 use std::fs;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::thread;
 use tauri::{
@@ -41,6 +42,21 @@ fn get_summary(state: tauri::State<'_, Arc<Mutex<TrackerState>>>) -> Vec<(String
     entries
 }
 
+/// Path to tally.db, managed so history commands can open their own connection.
+struct DbPath(PathBuf);
+
+#[tauri::command]
+fn get_history(db: tauri::State<'_, DbPath>, start: i64, end: i64) -> Vec<(String, f64)> {
+    let conn = db::open_db(&db.0);
+    db::summary_between(&conn, start, end)
+}
+
+#[tauri::command]
+fn get_daily_totals(db: tauri::State<'_, DbPath>, start: i64, end: i64) -> Vec<(i64, f64)> {
+    let conn = db::open_db(&db.0);
+    db::daily_totals_between(&conn, start, end)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let state = Arc::new(Mutex::new(TrackerState {
@@ -60,6 +76,7 @@ pub fn run() {
             fs::create_dir_all(&app_data_dir).expect("failed to create app data dir");
 
             let db_path = app_data_dir.join("tally.db");
+            app.manage(DbPath(db_path.clone()));
 
             thread::spawn(move || run_tracker(tracker_state, db_path));
 
@@ -111,7 +128,7 @@ pub fn run() {
                 .build(),
         )
         .manage(state)
-        .invoke_handler(tauri::generate_handler![get_summary])
+        .invoke_handler(tauri::generate_handler![get_summary, get_history, get_daily_totals])
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { api, .. } => {
                 let _ = window.hide();
